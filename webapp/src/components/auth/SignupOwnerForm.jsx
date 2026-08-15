@@ -6,6 +6,10 @@ import { createOwnerAccount, fetchAddressByCep } from '../../lib/mockApi.js';
 import BusinessTypeSelector from './BusinessTypeSelector.jsx';
 import LogoUpload from './LogoUpload.jsx';
 import ConfirmBusinessTypeModal from './ConfirmBusinessTypeModal.jsx';
+import ThemePreviewCard from '../theme/ThemePreviewCard.jsx';
+import { useTheme } from '../../theme/ThemeContext.jsx';
+import { useThemeCombinations } from '../../theme/useThemeCombinations.js';
+import { DEFAULT_THEME } from '../../theme/themeTokens.js';
 
 const containerAnim = {
   initial: { opacity: 0, y: 12 },
@@ -63,6 +67,48 @@ export default function SignupOwnerForm({ onBack, onSuccess }) {
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState('');
 
+  // Tema derivado da logo. `null` = nenhuma logo enviada ainda.
+  const [themeResult, setThemeResult] = useState(null);
+  const [extractingTheme, setExtractingTheme] = useState(false);
+  // Escape hatch: o dono pode preferir o tema padrão mesmo tendo logo.
+  const [useDefaultTheme, setUseDefaultTheme] = useState(false);
+
+  const { commitTheme } = useTheme();
+
+  // Combinações geradas a partir da paleta da logo. `enabled: false` quando o
+  // dono marca "usar tema padrão" — o hook devolve lista vazia e o botão de
+  // alternância some, sem precisar de nenhum if extra no JSX.
+  const palette = themeResult?.palette ?? [];
+  const combos = useThemeCombinations(palette, { enabled: !useDefaultTheme });
+
+  /**
+   * Tema que será realmente salvo, em ordem de prioridade:
+   * 1. checkbox marcado -> padrão do sistema (comportamento existente, intacto)
+   * 2. combinação ativa -> inclui background/surface/text
+   * 3. sem combinação válida -> primária/destaque extraídos, fundo padrão
+   *    (é o caso de logo cuja paleta não gerou nenhuma combinação aprovada
+   *    no contraste; ainda assim dá para personalizar botão e destaque)
+   * 4. sem logo -> padrão
+   */
+  let effectiveTheme;
+  if (useDefaultTheme || !themeResult) {
+    effectiveTheme = { ...DEFAULT_THEME };
+  } else if (combos.current) {
+    effectiveTheme = {
+      ...combos.current,
+      source: 'logo',
+      degraded: Boolean(themeResult.degraded),
+    };
+  } else {
+    effectiveTheme = {
+      ...DEFAULT_THEME,
+      primary: themeResult.primary,
+      accent: themeResult.accent,
+      source: themeResult.source,
+      degraded: themeResult.degraded,
+    };
+  }
+
   const setField = (field, value) => dispatch({ type: 'SET_FIELD', field, value });
 
   // Autocomplete de endereço: dispara só quando o CEP atinge 8 dígitos,
@@ -104,7 +150,12 @@ export default function SignupOwnerForm({ onBack, onSuccess }) {
     setSubmitting(true);
     setSubmitError('');
     try {
-      await createOwnerAccount(form);
+      // As cores vão junto com o payload do estabelecimento (mock por
+      // enquanto): é um dado do negócio, não uma preferência de UI local.
+      await createOwnerAccount({ ...form, theme: effectiveTheme });
+      // Só persiste o tema depois que a conta foi criada com sucesso — assim
+      // um cadastro que falhou não deixa a cor de outro estabelecimento presa.
+      commitTheme(effectiveTheme);
       setConfirmOpen(false);
       onSuccess();
     } catch (err) {
@@ -184,7 +235,53 @@ export default function SignupOwnerForm({ onBack, onSuccess }) {
           {errors.cnpj && <p className={errCls}>{errors.cnpj}</p>}
         </div>
 
-        <LogoUpload file={form.logoFile} onChange={(f) => setField('logoFile', f)} />
+        <LogoUpload
+          file={form.logoFile}
+          onChange={(f) => {
+            setField('logoFile', f);
+            if (f) setExtractingTheme(true);
+          }}
+          onThemeExtracted={(result) => {
+            setThemeResult(result);
+            setExtractingTheme(false);
+          }}
+        />
+
+        {/*
+          Preview + toggle só aparecem depois que existe uma logo: sem imagem
+          não há decisão de tema a tomar, e mostrar o card vazio só adicionaria
+          ruído a um formulário que já é longo.
+        */}
+        {(form.logoFile || extractingTheme) && (
+          <div className="space-y-3">
+            <ThemePreviewCard
+              theme={effectiveTheme}
+              palette={useDefaultTheme ? [] : palette}
+              loading={extractingTheme}
+              degraded={!useDefaultTheme && Boolean(themeResult?.degraded)}
+              onShuffle={combos.next}
+              onSelectCombination={combos.goTo}
+              combinationIndex={combos.index}
+              combinationCount={combos.count}
+              shuffleDisabled={useDefaultTheme}
+            />
+
+            <label className="flex items-start gap-2.5 cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={useDefaultTheme}
+                onChange={(e) => setUseDefaultTheme(e.target.checked)}
+                className="mt-0.5 h-4 w-4 rounded border-slate-600 bg-slate-800 accent-brand-500"
+              />
+              <span className="text-sm text-slate-300">
+                Usar o tema padrão em vez das cores da logo
+                <span className="block text-xs text-slate-500">
+                  Mantém o visual original do ALIV Hub, independente da paleta extraída.
+                </span>
+              </span>
+            </label>
+          </div>
+        )}
 
         {submitError && <p className="text-sm text-red-400 bg-red-500/10 border border-red-500/20 rounded-lg px-3 py-2">{submitError}</p>}
 

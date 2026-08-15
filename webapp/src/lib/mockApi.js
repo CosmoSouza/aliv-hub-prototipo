@@ -65,7 +65,7 @@ export async function fetchAddressByCep(cepDigits) {
  * cadastro (SignupEmployeeForm mostra `businessName` antes de habilitar o
  * envio). Chamada no onBlur do campo — por isso deve resolver rápido.
  *
- * TODO(human): implemente a validação mock. Sugestões de design:
+ * TODO(pendente): implemente a validação mock. Sugestões de design:
  * - defina uma pequena "base" de convites válidos (ex: um objeto/array com
  *   código, nome do estabelecimento e um status como 'active' | 'expired');
  * - normalize `code` (trim/uppercase) antes de comparar;
@@ -79,5 +79,5 @@ export async function fetchAddressByCep(cepDigits) {
  * @returns {Promise<{ valid: boolean, businessName?: string, reason?: string }>}
  */
 export async function validateInviteCode(code) {
-  // TODO(human): implemente a validação mock aqui.
+  // TODO(pendente): implemente a validação mock aqui.
 }

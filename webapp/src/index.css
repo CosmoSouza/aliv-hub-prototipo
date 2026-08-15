@@ -2,6 +2,48 @@
 @tailwind components;
 @tailwind utilities;
 
+/**
+ * Valores padrão do tema (o laranja "brand" do design system), em canais RGB.
+ *
+ * Ficam no CSS e não só no JS para que a UI tenha cor válida mesmo se o JS de
+ * tema falhar ou antes de ele rodar. `bootstrapTheme()` sobrescreve estes
+ * valores inline no <html> quando há tema salvo.
+ */
+:root {
+  --color-primary: 248 71 28;
+  --color-primary-fg: 255 255 255;
+  --color-accent: 255 150 112;
+  --color-accent-fg: 0 0 0;
+  --color-background: 2 6 23;
+  --color-surface: 15 23 42;
+  --color-foreground: 241 245 249;
+  --color-border: 51 65 85;
+  --color-primary-hex: #f8471c;
+  --color-accent-hex: #ff9670;
+  --color-background-hex: #020617;
+  --color-surface-hex: #0f172a;
+}
+
+/**
+ * Transição suave ao alternar combinações de tema.
+ *
+ * Escopada numa classe em vez de aplicada em `*`: uma transição global pegaria
+ * hover de botão, foco de input e abertura de modal junto, deixando a UI
+ * inteira com sensação de atraso. Aqui só quem pinta cor de tema transiciona.
+ */
+.theme-surface,
+.theme-surface * {
+  transition: background-color 320ms ease, color 320ms ease, border-color 320ms ease;
+}
+
+/* Respeita quem pediu menos animação no sistema operacional. */
+@media (prefers-reduced-motion: reduce) {
+  .theme-surface,
+  .theme-surface * {
+    transition: none;
+  }
+}
+
 html, body, #root {
   height: 100%;
 }
