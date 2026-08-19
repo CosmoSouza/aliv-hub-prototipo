@@ -31,6 +31,19 @@ aliv-prototipo/
     └── app.js                sidebar, topbar, roteador por hash, ações
 ```
 
+## Documentação de requisitos
+
+[`REQUISITOS.md`](REQUISITOS.md) — especificação completa derivada deste protótipo:
+**229 requisitos funcionais**, **70 não funcionais**, **22 regras de negócio**, modelo de dados
+e os limites de escopo. Cada requisito funcional aponta a tela que o originou.
+
+A fonte é [`docs/requisitos.data.js`](docs/requisitos.data.js). Para regenerar o documento
+depois de editá-la:
+
+```bash
+node docs/build-docs.js
+```
+
 ## Cobertura
 
 **50 rotas** implementadas (as 43 do mapa + as abas internas de Estoque e Financeiro
