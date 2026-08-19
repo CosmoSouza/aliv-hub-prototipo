@@ -44,6 +44,16 @@ depois de editá-la:
 node docs/build-docs.js
 ```
 
+Para gerar a versão em PDF (A4, 38 páginas, com sumário paginado):
+
+```bash
+node -e "require('fs').writeFileSync('docs/requisitos.data.json', JSON.stringify(require('./docs/requisitos.data.js'),null,1))"
+python docs/build-pdf.py
+```
+
+O PDF exige `reportlab` (`pip install reportlab`) e usa as fontes do Windows
+(Segoe UI Semibold, Georgia e Consolas).
+
 ## Cobertura
 
 **50 rotas** implementadas (as 43 do mapa + as abas internas de Estoque e Financeiro
